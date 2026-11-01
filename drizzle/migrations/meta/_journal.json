@@ -225,6 +225,13 @@
       "when": 1793166170232,
       "tag": "0031_restrict_collaboration_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793534124943,
+      "tag": "0032_tighten_settings_p2p_read",
+      "breakpoints": true
     }
   ]
 }
