@@ -1,6 +1,7 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Banknote, Bell, Dices, Gem, History, LayoutDashboard, Pickaxe, Settings, Shield, Users, Wallet } from "lucide-react";
+import { Banknote, Bell, Dices, Gauge, Gem, History, LayoutDashboard, LogOut, Pickaxe, Settings, Shield, Users, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/Brand";
@@ -27,17 +28,27 @@ const NAV = [
 ] as const;
 
 function Layout() {
-  const { session } = useAuth();
+  const { session, loading } = useAuth();
+  const nav = useNavigate();
   const qc = useQueryClient();
+  useEffect(() => {
+    if (!loading && !session) { nav({ to: "/auth" }); return; }
+    if (session) supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
+      if (data?.nextLevel === "aal2" && data.currentLevel !== "aal2") nav({ to: "/auth", search: { mode: "mfa" } });
+    });
+  }, [loading, session, nav]);
   const { data: roles } = useQuery({ ...rolesQ, enabled: !!session });
   const { data: notes } = useQuery({ ...notificationsQ, enabled: !!session });
   const isAdmin = roles?.some((r) => r.role === "admin");
   const unread = notes?.filter((n) => !n.read).length ?? 0;
 
+  if (loading || !session) return <div className="grid min-h-screen place-items-center text-muted-foreground"><Gauge className="animate-spin" /></div>;
+
   async function markRead() {
     await supabase.from("notifications").update({ read: true }).eq("read", false);
     qc.invalidateQueries({ queryKey: ["notifications"] });
   }
+  async function logout() { await supabase.auth.signOut(); qc.clear(); nav({ to: "/auth" }); }
 
   const links = [...NAV, ...(isAdmin ? [{ to: "/admin", label: "Admin", icon: Shield } as const] : [])];
   return (
@@ -51,6 +62,7 @@ function Layout() {
             </Link>
           ))}
         </nav>
+        <Button variant="ghost" onClick={logout} className="justify-start"><LogOut /> Log out</Button>
         <p className="mt-3 text-xs text-muted-foreground">Created by Spidervarse</p>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -73,6 +85,7 @@ function Layout() {
                 )) : <p className="text-sm text-muted-foreground">No notifications yet</p>}
               </PopoverContent>
             </Popover>
+            <Button variant="ghost" size="icon" className="md:hidden" onClick={logout} aria-label="Log out"><LogOut /></Button>
           </div>
         </header>
         <nav className="flex gap-1 overflow-x-auto border-b px-2 py-2 md:hidden">
