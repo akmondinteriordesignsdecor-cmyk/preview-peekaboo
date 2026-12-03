@@ -232,6 +232,13 @@
       "when": 1793534124943,
       "tag": "0032_tighten_settings_p2p_read",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796308683319,
+      "tag": "0033_restrict_nft_media_read",
+      "breakpoints": true
     }
   ]
 }
